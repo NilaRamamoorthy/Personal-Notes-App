@@ -1,0 +1,71 @@
+from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.urls import reverse_lazy
+from .models import Note
+
+class NoteListView(LoginRequiredMixin, ListView):
+    model = Note
+    template_name = 'notes/note_list.html'
+
+    def get_queryset(self):
+        if self.request.user.is_superuser:
+            return Note.objects.all()
+        return Note.objects.filter(owner=self.request.user)
+
+class NoteDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
+    model = Note
+    template_name = 'notes/note_detail.html'
+
+    def test_func(self):
+        note = self.get_object()
+        return self.request.user == note.owner or self.request.user.is_superuser
+
+class NoteCreateView(LoginRequiredMixin, CreateView):
+    model = Note
+    template_name = 'notes/note_form.html'
+    fields = ['title', 'content']
+    success_url = reverse_lazy('note-list')
+
+    def form_valid(self, form):
+        form.instance.owner = self.request.user
+        return super().form_valid(form)
+
+class NoteUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+    model = Note
+    template_name = 'notes/note_form.html'
+    fields = ['title', 'content']
+    success_url = reverse_lazy('note-list')
+
+    def test_func(self):
+        note = self.get_object()
+        return self.request.user == note.owner
+
+class NoteDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+    model = Note
+    template_name = 'notes/note_confirm_delete.html'
+    success_url = reverse_lazy('note-list')
+
+    def test_func(self):
+        note = self.get_object()
+        return self.request.user == note.owner
+
+
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render, redirect
+from .forms import UserProfileForm
+from .models import UserProfile
+@login_required
+def update_avatar(request):
+    user = request.user
+    profile, created = UserProfile.objects.get_or_create(user=user)  # This ensures profile exists
+
+    if request.method == 'POST':
+        form = UserProfileForm(request.POST, request.FILES, instance=profile)
+        if form.is_valid():
+            form.save()
+            return redirect('note-list')
+    else:
+        form = UserProfileForm(instance=profile)
+
+    return render(request, 'notes/update_avatar.html', {'form': form})
+

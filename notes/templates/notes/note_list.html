@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="mb-3">My Notes</h2>
+  <a href="{% url 'note-create' %}" class="btn btn-success mb-3">+ Create New Note</a>
+
+  {% if object_list %}
+   <div class="list-group">
+  {% for note in object_list %}
+    <div class="list-group-item d-flex align-items-center">
+      {% if note.owner.userprofile.avatar %}
+        <img src="{{ note.owner.userprofile.avatar.url }}" class="rounded-circle me-2" width="40" height="40">
+      {% endif %}
+      <a href="{% url 'note-detail' note.pk %}">{{ note.title }}</a>
+      <span class="ms-auto text-muted small">by {{ note.owner.username }}</span>
+    </div>
+  {% endfor %}
+</div>
+
+  {% else %}
+    <div class="alert alert-warning">No notes available.</div>
+  {% endif %}
+{% endblock %}
